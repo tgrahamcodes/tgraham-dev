@@ -1,65 +1,91 @@
-import Image from "next/image";
-
 export default function Home() {
-  return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
-  );
+	return (
+		<main className="min-h-screen bg-[#0d0f14] font-[var(--font-syne)] text-[#e8eaf0]">
+			{/* Nav */}
+			<nav className="flex items-center justify-between border-b border-[#1e2130] px-10 py-5">
+				<span className="text-sm font-[var(--font-mono)] tracking-wide text-[#00c2a8]">
+					~/tgraham
+				</span>
+				<div className="flex gap-7">
+					{['about', 'projects', 'labs', 'blog', 'resume', 'contact'].map((link) => (
+						<a
+							key={link}
+							href={`/${link}`}
+							className="text-xs font-[var(--font-mono)] tracking-wider text-[#6b7280] transition-colors hover:text-[#e8eaf0]"
+						>
+							{link}
+						</a>
+					))}
+				</div>
+			</nav>
+
+			{/* Hero */}
+			<section className="relative px-10 pt-20 pb-16">
+				{/* Side annotations */}
+				<div className="absolute top-20 right-10 hidden text-xs leading-8 font-[var(--font-mono)] text-[#1e2130] select-none lg:block">
+					<p>// appsec</p>
+					<p>// full-stack</p>
+					<p>// wpi ms</p>
+					<p>// remote only</p>
+				</div>
+
+				{/* Available badge */}
+				<div className="mb-7 inline-flex items-center gap-2 rounded border border-[#00c2a820] bg-[#00c2a808] px-3 py-1.5 text-xs font-[var(--font-mono)] text-[#00c2a8]">
+					<span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#00c2a8]" />
+					available for work
+				</div>
+
+				<h1 className="mb-2 text-6xl leading-[1.05] font-extrabold tracking-tight">
+					Security-Minded
+					<br />
+					<span className="text-[#00c2a8]">Developer.</span>
+				</h1>
+				<h2 className="mb-6 text-6xl leading-[1.05] font-extrabold tracking-tight text-[#3a3f52]">
+					Builder of Things.
+				</h2>
+
+				<p className="mb-10 max-w-lg text-base leading-relaxed text-[#6b7280]">
+					Full-stack engineer pivoting to{' '}
+					<span className="text-[#a0a8c0]">application security</span>. MS Cybersecurity
+					from WPI. I write code and then find ways to break it.
+				</p>
+
+				<div className="flex gap-3">
+					<a
+						href="/labs"
+						className="rounded bg-[#00c2a8] px-6 py-3 text-sm font-[var(--font-mono)] font-bold text-[#0d0f14] transition-colors hover:bg-[#00d4b8]"
+					>
+						view labs →
+					</a>
+					<a
+						href="/resume"
+						className="rounded border border-[#1e2130] px-6 py-3 text-sm font-[var(--font-mono)] text-[#a0a8c0] transition-colors hover:border-[#3a3f52]"
+					>
+						resume.pdf
+					</a>
+				</div>
+			</section>
+
+			{/* Stats */}
+			<div className="mx-10 grid grid-cols-3 overflow-hidden rounded-lg border border-[#1e2130]">
+				{[
+					{ num: '3.5 yrs', label: '// dev experience' },
+					{ num: 'MS + BS', label: '// wpi degrees' },
+					{ num: 'AppSec', label: '// target role' },
+				].map((stat, i) => (
+					<div
+						key={i}
+						className="border-r border-[#1e2130] bg-[#0d0f14] px-6 py-5 last:border-r-0"
+					>
+						<p className="mb-1 text-xl font-[var(--font-mono)] font-bold text-[#f0f2f8]">
+							{stat.num}
+						</p>
+						<p className="text-xs font-[var(--font-mono)] text-[#4b5268]">
+							{stat.label}
+						</p>
+					</div>
+				))}
+			</div>
+		</main>
+	)
 }
