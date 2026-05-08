@@ -25,7 +25,6 @@ npm run lint:check
 
 ### Run to lint and fix lint errors
 
-
 ```bash
 npm run lint:check
 ```
@@ -50,6 +49,6 @@ npm run format:check
 npm run format
 ```
 
-## Deployment: 
+## Deployment:
 
 ### Using the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) to deploy my website to [tgraham.dev](https://tgraham.dev).

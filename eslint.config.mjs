@@ -17,6 +17,7 @@ export default [
 			'@typescript-eslint/no-explicit-any': 'warn',
 			'no-console': 'warn',
 		},
+		ignores: ['**/node_modules/**', '**/dist/**', '**/build/**', '**/labs/**'],
 	},
 	prettierConfig,
 ]
