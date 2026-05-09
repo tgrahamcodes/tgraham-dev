@@ -1,11 +1,13 @@
 'use client'
 
+import { link } from 'fs/promises'
 import Link from 'next/link'
 import { useState, useRef, useEffect } from 'react'
 
 type TermState = 'idle' | 'new-password' | 'retype-password' | 'passwd-success' | 'vista'
 type Modal = 'hiring' | null
 
+const kerri = "../../public/images/my-beaut-stay-away-nerds.png";
 const ARCH_LOGO = `                  -\`
                  .o+\`
                 \`ooo/
@@ -256,14 +258,24 @@ export default function Home() {
       </div>
 
       {/* ── bio card ── */}
-      <div style={{ position: 'absolute', top: '38%', right: '14%', width: '210px', background: 'rgba(36,39,58,0.88)', border: '1px solid #f4dbd6', borderRadius: '10px', padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+      <div style={{ position: 'absolute', top: '8%', right: '1%', width: '210px', background: 'rgba(36,39,58,0.88)', border: '1px solid #f4dbd6', borderRadius: '10px', padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
         <div style={{ fontSize: '11px', color: '#f4dbd6' }}>hey 👋</div>
         <div style={{ fontSize: '10px', color: '#f0c6c6', lineHeight: 1.7 }}>i'm tom. i break things professionally and occasionally get paid for it.</div>
         <div style={{ height: '1px', background: 'rgba(244,219,214,0.2)' }} />
         <div style={{ fontSize: '9px', color: '#f0c6c6', lineHeight: 1.8, opacity: 0.8 }}>
-          ms cybersecurity, wpi.<br />5+ yrs teaching cs & cyber.<br />found sqli in prod → $15k.<br />currently: available. 👀
+          ms cybersecurity, wpi. cs, wpi.<br />5+ yrs teaching cs & cyber.<br />found SQLi in prod quick raise of $15k/yr. 👀<br />
+          Inquires or ppl looking for talented cyber, and SWE:
+          <br />
+            <span style={{ fontSize: '16px', color: '#c6a0f6', lineHeight: '1.8', opacity: '0.8'}}>hi@tgraham.dev</span><br />
+            <span style={{ fontSize: '16px', color: '#eed49f', lineHeight: '1.8', opacity: '0.8'}}>tomxgraham@pm.me</span>
         </div>
       </div>
+
+      {/* ── kerri <3 ── */}
+      <div style={{ position: 'absolute', top: '40%', right: '1%', width: '210px', background: 'rgba(36,39,58,0.88)', border: '1.5px solid #f4dbd6', borderRadius: '10px', padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+        <img src="public/images/my-beaut-stay-away-nerds.png"/>
+      </div>
+
 
       {/* ── hero at 70% ── */}
       <div style={{ position: 'absolute', top: '70%', transform: 'translateY(-50%)', left: 0, right: 0, padding: '0 2rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
@@ -373,7 +385,7 @@ export default function Home() {
           <div style={{ ...bx, maxWidth: '420px', gap: '1rem' }} onClick={e => e.stopPropagation()}>
             <button onClick={() => setModal(null)} style={cl} onMouseEnter={e => (e.currentTarget.style.color = '#ed8796')} onMouseLeave={e => (e.currentTarget.style.color = '#6e738d')}>×</button>
             <div style={{ fontSize: '13px', color: '#8bd5ca', marginBottom: '0.5rem' }}>why aren't you hiring me?</div>
-            <div style={{ fontSize: '10px', color: '#6e738d', lineHeight: 1.8, borderBottom: '1px solid #494d64', paddingBottom: '0.75rem' }}>
+            {/* <div style={{ fontSize: '10px', color: '#6e738d', lineHeight: 1.8, borderBottom: '1px solid #494d64', paddingBottom: '0.75rem' }}>
               <div style={{ color: '#a5adcb', marginBottom: '0.35rem', fontSize: '9px', letterSpacing: '0.08em' }}>specs:</div>
               <div>height: <span style={{ color: '#cad3f5' }}>6'2"</span></div>
               <div>eyes: <span style={{ color: '#cad3f5' }}>brown</span></div>
@@ -382,7 +394,7 @@ export default function Home() {
               <div>teaching: <span style={{ color: '#cad3f5' }}>5+ yrs cs, it & cyber</span></div>
               <div>exp: <span style={{ color: '#cad3f5' }}>3.5 yrs swe</span></div>
               <div>found sqli in prod: <span style={{ color: '#a6da95' }}>+$15k raise</span></div>
-            </div>
+            </div> */}
             {hiringDone ? (
               <div style={{ fontSize: '11px', color: '#a6da95', textAlign: 'center', padding: '0.5rem' }}>got it. i'll be waiting. 😂</div>
             ) : (

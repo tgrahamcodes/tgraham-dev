@@ -22,7 +22,7 @@ export default function RootLayout({
 
         {/* ── available for work pill — all pages ── */}
         <a
-          href="mailto:tomxgraham@pm.me"
+          href="https://www.linkedin.com/in/tgrahamcodes && mailto:tomxgraham@pm.me"
           style={{
             position: 'fixed',
             bottom: '2rem',
