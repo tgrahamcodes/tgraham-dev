@@ -7,7 +7,6 @@ import { useState, useRef, useEffect } from 'react'
 type TermState = 'idle' | 'new-password' | 'retype-password' | 'passwd-success' | 'vista'
 type Modal = 'hiring' | null
 
-const kerri = "../../public/images/my-beaut-stay-away-nerds.png";
 const ARCH_LOGO = `                  -\`
                  .o+\`
                 \`ooo/
@@ -273,11 +272,10 @@ export default function Home() {
 
       {/* ── kerri <3 ── */}
       <div style={{ position: 'absolute', top: '40%', right: '1%', width: '210px', background: 'rgba(36,39,58,0.88)', border: '1.5px solid #f4dbd6', borderRadius: '10px', padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-        <img src="public/images/my-beaut-stay-away-nerds.png"/>
+        <img style={{ objectFit: 'fill' }} src="/images/ker.png"/>
       </div>
 
-
-      {/* ── hero at 70% ── */}
+      {/* ── card at 70% ── */}
       <div style={{ position: 'absolute', top: '70%', transform: 'translateY(-50%)', left: 0, right: 0, padding: '0 2rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
         <div style={{ fontSize: '12px', color: '#8bd5ca', letterSpacing: '0.08em', marginBottom: '0.25rem' }}>security researcher</div>
         <div style={{ fontSize: '42px', fontWeight: 300, color: '#cad3f5', letterSpacing: '-0.02em', lineHeight: 1 }}>tom graham</div>
