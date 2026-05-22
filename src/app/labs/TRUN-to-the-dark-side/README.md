@@ -1,4 +1,6 @@
-# Buffer Overflow Exploitation — Vulnserver (TRUN)
+# TRUN to the Dark Side
+
+## Buffer Overflow Exploitation — Vulnserver (TRUN)
 
 **Type:** Stack-Based Buffer Overflow  
 **Target:** Vulnserver v1.00 — Windows 11 VM  

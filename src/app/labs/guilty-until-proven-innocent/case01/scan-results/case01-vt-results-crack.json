@@ -1,8 +1,7 @@
-{ 
-  _id: "9d522e0486432a9af735f022589d1366d71f7fef3b475a578d1696fe0aee23a0"
+- _id: "9d522e0486432a9af735f022589d1366d71f7fef3b475a578d1696fe0aee23a0"
   _type: "file"
   authentihash: "57dafbf68dadd53023478d9be0b3dc79a0f95f7f21ea1bc41a9b0d01b5c8fe63"
-  creation_date: 1445098527  # 2015-10-17 12: 15: 27 -0400 EDT
+  creation_date: 1445098527  # 2015-10-17 12:15:27 -0400 EDT
   detectiteasy: 
     filetype: "PE32"
     values: 
@@ -48,7 +47,8 @@
     - "MBAMToolBox.Resources.resources"
     metadata_header_rva: 20324
     resources_va: 40128
-    streams: "#~": 
+    streams: 
+      "#~": 
         chi2: 171341.6875
         entropy: 5.5627665519714355
         md5: "4130708e00f718171fa4f9879e9387f5"
@@ -266,9 +266,9 @@
   dot_net_guids: 
     mvid: "2993b253-21af-4d91-bd1c-2681c0d1084d"
     typelib_id: "9838bdcf-b526-4aeb-9214-c557d4a0ba4b"
-  first_seen_itw_date: 1445098527  # 2015-10-17 12: 15: 27 -0400 EDT
-  first_submission_date: 1445099553  # 2015-10-17 12: 32: 33 -0400 EDT
-  last_analysis_date: 1682083831  # 2023-04-21 09: 30: 31 -0400 EDT
+  first_seen_itw_date: 1445098527  # 2015-10-17 12:15:27 -0400 EDT
+  first_submission_date: 1445099553  # 2015-10-17 12:32:33 -0400 EDT
+  last_analysis_date: 1682083831  # 2023-04-21 09:30:31 -0400 EDT
   last_analysis_results: 
     ALYac: 
       category: "undetected"
@@ -797,8 +797,8 @@
     timeout: 0
     type-unsupported: 4
     undetected: 66
-  last_modification_date: 1756205063  # 2025-08-26 06: 44: 23 -0400 EDT
-  last_submission_date: 1756205063  # 2025-08-26 06: 44: 23 -0400 EDT
+  last_modification_date: 1756205063  # 2025-08-26 06:44:23 -0400 EDT
+  last_submission_date: 1756205063  # 2025-08-26 06:44:23 -0400 EDT
   magic: "PE32 executable for MS Windows (GUI) Intel 80386 Mono/.Net assembly"
   md5: "93129d6fa4e1a90a31136be26dc45cfc"
   meaningful_name: "MBAMToolBox.exe"
@@ -928,4 +928,3 @@
   - "peexe"
   unique_sources: 171
   vhash: "294036651512008183e3e6160"
-}

@@ -22,7 +22,7 @@ interface Lab {
 	href: string
 }
 
-// ─── tag colors (macchiato) ───────────────────────────────
+// ─── tag colors ───────────────────────────────
 const tagColors = {
 	'red-team': {
 		bg: 'rgba(237,135,150,0.18)',
@@ -33,6 +33,18 @@ const tagColors = {
 		bg: 'rgba(138,173,244,0.18)',
 		color: '#8aadf4',
 		border: 'rgba(138,173,244,0.35)',
+	},
+	learning: { bg: 'rgba(145,215,227,0.18)', color: '#91d7e3', border: 'rgba(145,215,227,0.35)' },
+	comingsoon: {
+		bg: 'rgba(245,223,127,0.18)',
+		color: '#f5df7f',
+		border: 'rgba(245,223,127,0.35)',
+	},
+	hardware: { bg: 'rgba(166,218,149,0.18)', color: '#a6da95', border: 'rgba(166,218,149,0.35)' },
+	troubleshooting: {
+		bg: 'rgba(183,189,248,0.18)',
+		color: '#b7bdf8',
+		border: 'rgba(183,189,248,0.35)',
 	},
 	malware: { bg: 'rgba(198,160,246,0.18)', color: '#c6a0f6', border: 'rgba(198,160,246,0.35)' },
 	triage: { bg: 'rgba(139,213,202,0.18)', color: '#8bd5ca', border: 'rgba(139,213,202,0.35)' },
@@ -59,7 +71,44 @@ const tagColors = {
 // ─── lab data (newest first) ──────────────────────────────
 const labs: Lab[] = [
 	{
-		id: 'binary-triage',
+		id: 'there-is-no-place-like-127.0.0.1',
+		title: 'there is no place like 127.0.0.1',
+		path: '~/labs/there-is-no-place-like-127.0.0.1/',
+		description:
+			'full lab setup, including new router with opnwrt, Wazuh ELK stack, and more gear setup hardware and software.',
+		image: '/images/labs/soc-lab.png',
+		icon: '📚',
+		tags: [{ label: 'Coming Soon!', color: 'comingsoon' }],
+		// tags: [
+		// 	{ label: 'red-team', color: 'red-team' },
+		// 	{ label: 'blue-team', color: 'blue-team' },
+		// 	{ label: 'hardware', color: 'hardware' },
+		// 	{ label: 'learning', color: 'learning' },
+		// 	{ label: 'troubleshooting', color: 'troubleshooting' },
+		// ],
+		date: 'may 22, 2026',
+		href: '/labs/there-is-no-place-like-127.0.0.1',
+	},
+	{
+		id: 'you-had-me-at-alert()',
+		title: 'you had me at alert()',
+		path: '~/labs/you-had-me-at-alert()/',
+		description:
+			'full compromise, from clicking a link to remote code execution. crafting the payload, delivery, and post-exploitation OSINT.',
+		image: '/images/labs/beef.png',
+		icon: '🪝',
+		tags: [
+			{ label: 'red-team', color: 'red-team' },
+			{ label: 'xss', color: 'xss' },
+			{ label: 'malware', color: 'malware' },
+			{ label: 'browser-exploitation', color: 'exploit-dev' },
+			{ label: 'osint', color: 'osint' },
+		],
+		date: 'may 17, 2026',
+		href: '/labs/you-had-me-at-alert()/',
+	},
+	{
+		id: 'guilty-until-proven-innocent',
 		title: 'guilty until proven innocent',
 		path: '~/labs/guilty-until-proven-innocent/',
 		description: "three-case malware triage. cracks, opsec failures, and schrödinger's sledge.",
@@ -75,12 +124,12 @@ const labs: Lab[] = [
 		href: '/labs/guilty-until-proven-innocent',
 	},
 	{
-		id: 'four-frames',
+		id: 'four-frames-and-a-funeral',
 		title: 'four frames and a funeral',
 		path: '~/labs/four-frames-and-a-funeral/',
-		description: 'deauth a ring camera, capture all 4 eapol frames. wpa2 handshake analysis.',
+		description: 'deauthing a ring camera, capture handshake, and analyzing.',
 		image: '/images/labs/wireshark.jpg',
-		icon: '🦈',
+		icon: '📶',
 		tags: [
 			{ label: 'red-team', color: 'red-team' },
 			{ label: 'wifi', color: 'wifi' },
@@ -90,9 +139,9 @@ const labs: Lab[] = [
 		href: '/labs/four-frames-and-a-funeral',
 	},
 	{
-		id: 'exploit-dev-bof',
-		title: 'exploit development — buffer overflow',
-		path: '~/labs/exploit-dev-bof/',
+		id: 'TRUN-to-the-dark-side',
+		title: 'TRUN to the dark side',
+		path: '~/labs/TRUN-to-the-dark-side/',
 		description: 'stack bof on vulnserver. eip control, bad chars, shellcode, reverse shell.',
 		image: '/images/labs/msf.png',
 		icon: '💥',
@@ -102,22 +151,22 @@ const labs: Lab[] = [
 			{ label: 'bof', color: 'bof' },
 		],
 		date: 'apr 14, 2026',
-		href: '/labs/exploit-dev-bof',
+		href: '/labs/TRUN-to-the-dark-side',
 	},
 	{
-		id: 'active-directory',
-		title: 'active directory attack lab',
-		path: '~/labs/active-directory-attack-lab/',
-		description: 'full ad chain. llmnr poisoning, kerberoasting, dcsync, golden ticket.',
+		id: 'thank-you-for-your-service(account)',
+		title: 'Thank you! for your service(account)',
+		path: '~/labs/thank-you-for-your-service(account)/',
+		description: 'full ad chain. llmnr poisoning, kerberoasting, DCSync, golden ticket.',
 		image: '/images/labs/bloodhound.png',
-		icon: '🐕',
+		icon: '🙏',
 		tags: [
 			{ label: 'red-team', color: 'red-team' },
 			{ label: 'kerberos', color: 'kerberos' },
 			{ label: 'active-directory', color: 'active-directory' },
 		],
 		date: 'mar 22, 2026',
-		href: '/labs/active-directory-attack-lab',
+		href: '/labs/thank-you-for-your-service(account)',
 	},
 ]
 
@@ -134,7 +183,6 @@ function DismissedTabs({
 	const dismissedLabs = dismissed
 		.map((id) => labs.find((l) => l.id === id))
 		.filter(Boolean) as Lab[]
-
 	return (
 		<div
 			style={{

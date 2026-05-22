@@ -1,4 +1,6 @@
-# Guilty Until Proven Innocent — Binary Triage Lab
+# Guilty Until Proven Innocent
+
+## A Binary Triage Lab
 
 **Author:** Tom Graham  
 **Platform:** Parrot Security OS (bare metal)  
