@@ -81,3 +81,8 @@ CHANGELOG*
 LICENSE
 *.snap
 *.svg
+
+----------------------------
+# VirusTotal - YAML content saved as .json, not for formatting
+----------------------------
+src/app/labs/**/scan-results/

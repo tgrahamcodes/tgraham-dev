@@ -10,6 +10,7 @@
 		"lint:fix": "eslint src --fix",
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
+		"format:debug": "prettier --check --log-level debug .",
 		"test": "test"
 	},
 	"dependencies": {

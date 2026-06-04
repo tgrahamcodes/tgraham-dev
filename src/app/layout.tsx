@@ -50,8 +50,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 							background: '#a6da95',
 							animation: 'pulse 2s ease-in-out infinite',
 						}}
-						onClick={(x: React.MouseEvent<HTMLDivElement>) => {
-							window.open('https://www.linkedin.com/in/tgrahamcodes/', '_blank')
+						onClick={(_x: React.MouseEvent<HTMLDivElement>) => {
+							window.open(
+								'https://www.linkedin.com/in/tgrahamcodes/',
+								'_blank',
+								'noopener,noreferrer'
+							)
 						}}
 					/>
 					available for work! reach out
