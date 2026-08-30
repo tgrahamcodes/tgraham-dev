@@ -1,0 +1,7 @@
+
+BSSID, First time seen, Last time seen, channel, Speed, Privacy, Cipher, Authentication, Power, # beacons, # IV, LAN IP, ID-length, ESSID, Key
+74:93:DA:92:90:19, 2026-04-30 02:14:28, 2026-04-30 02:14:44,  1, 720, WPA2, CCMP, PSK, -43,      103,       22,   0.  0.  0.  0,  16, SpectrumSetup-E8, 
+
+Station MAC, First time seen, Last time seen, Power, # packets, BSSID, Probed ESSIDs
+90:48:6C:6E:8D:F5, 2026-04-30 02:14:31, 2026-04-30 02:14:43, -49,     1495, 74:93:DA:92:90:19,SpectrumSetup-E8
+
