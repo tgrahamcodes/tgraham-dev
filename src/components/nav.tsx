@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
-const links = ['about', 'projects', 'labs', 'blog', 'resume', 'contact']
+const links = ['about', 'projects', 'labs', 'blog', 'resumes', 'contact']
 
 export default function Nav() {
 	const pathname = usePathname()

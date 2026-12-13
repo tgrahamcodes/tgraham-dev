@@ -60,7 +60,7 @@ const NAV_LINKS = [
 	{ label: 'awesome', href: '/awesome' },
 	{ label: 'contact', href: '/contact' },
 	{ label: 'labs', href: '/labs' },
-	{ label: 'resume', href: '/resume' },
+	{ label: 'resumes', href: '/resumes' },
 	{ label: 'school-projects', href: '/school-projects' },
 	{ label: 'teaching', href: '/teaching' },
 ]
