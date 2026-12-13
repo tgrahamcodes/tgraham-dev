@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
-import ResumeViewer from 
+import ResumeViewer from '@/components/ResumeViewer'
 
 export default function AppSecResume() {
 	return (
