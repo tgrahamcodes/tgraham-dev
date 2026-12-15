@@ -29,7 +29,7 @@ const labs: Record<string, { title: string; icon: string; folder: string }> = {
 	'you-had-me-at-alert()': {
 		title: 'you had me at alert()',
 		icon: '💌',
-		folder: 'you-had-me-at-alert',
+		folder: 'you-had-me-at-alert()',
 	},
 	'no-source-no-problem': {
 		title: 'no source, no problem',
@@ -114,7 +114,34 @@ export default async function LabPage({ params }: { params: Promise<{ slug: stri
 
 				{/* markdown */}
 				<div className="readme-content">
-					<ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
+					<ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        components={{
+            img: ({ src, alt }) => {
+                const relative = typeof src === 'string'
+                    ? src.replace(/^\.\//, '')
+                    : ''
+
+                if (
+                    !relative.startsWith('screenshots/') ||
+                    relative.split('/').includes('..')
+                ) return <span>{alt}</span>
+
+                const imagePath = relative.split('/')
+                    .map(encodeURIComponent).join('/')
+
+                return (
+                    <img
+                        src={`/lab-evidence/${encodeURIComponent(slug)}/${imagePath}`}
+                        alt={alt ?? ''}
+                        loading="lazy"
+                    />
+                )
+            },
+        }}
+    >
+        {content}
+    </ReactMarkdown>
 				</div>
 			</div>
 
@@ -124,6 +151,14 @@ export default async function LabPage({ params }: { params: Promise<{ slug: stri
           font-size: 13px;
           line-height: 1.8;
           color: #a5adcb;
+        }
+        
+        .readme-content img {
+          max-width: 100%;
+          height: auto;
+          display: block;
+          margin: 1rem auto;
+          border-radius: 6px;
         }
         .readme-content h1 {
           color: #cad3f5;
