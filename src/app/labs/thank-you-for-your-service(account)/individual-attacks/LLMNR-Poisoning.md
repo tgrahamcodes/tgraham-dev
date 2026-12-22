@@ -1,8 +1,6 @@
-# **First Attack: LLMNR Poisoning**
+# LLMNR Poisoning
 
 ---
-
-### **Tools Used:** Responder, Hashcat, CrackMapExec
 
 &nbsp;
 
@@ -13,9 +11,8 @@ Responder:
 
 ---
 
-&nbsp;
 
-# Step 1: Responder (LLMNR Poisoning)
+## Conduct LLMNR Poisoning using Responder
 
 ![Responder Capture](../screenshots/responder-hash.png)
 
@@ -31,7 +28,7 @@ This command runs Responder and redirects stdout to a file so the captured hash 
 
 &nbsp;
 
-# Step 2: Hashcat (Cracking the NTLMv2 Hash)
+## Cracking the NTLMv2 Hash using Hashcat
 
 ```bash
 hashcat -m 5600 hashes.txt /usr/share/wordlists/rockyou.txt
@@ -45,7 +42,7 @@ Hashcat is a GPU-accelerated password cracking tool. The `-m` argument specifies
 
 &nbsp;
 
-# Step 3: CrackMapExec (Validating Credentials)
+## Validating Credentials using CrackMapExec
 
 ```bash
 crackmapexec smb 192.168.91.129 -u j.smith -p Welcome1
@@ -59,4 +56,33 @@ CrackMapExec can also be used for password spraying across multiple accounts or 
 
 ---
 
-&nbsp;
+## Detection
+
+**MITRE ATT&CK:** T1557.001 — Adversary-in-the-Middle: LLMNR/NBT-NS Poisoning and SMB Relay
+
+- LLMNR poisoning is almost invisible on the victim host — nothing crashes, nothing logs locally. Detect it from the network and from what happens after.
+
+- Network: LLMNR (UDP 5355) and NBT-NS (UDP 137) responses coming from a host that isn't the DNS server or a DC. Any responder to those queries is either legitimate or Responder. A simple baseline: capture LLMNR traffic and alert on answers from unexpected hosts.
+
+- 4624, Logon Type 3 + NTLM against a workstation or attacker host — the captured hash being used is often the loudest event in the chain.
+
+- 4776 (NTLM credential validation) on a host that normally only sees Kerberos.
+
+- No corresponding 4768 — a domain account authenticating with NTLM to a non-DC host, where Kerberos would be expected, is the anomaly.
+
+- Caveat: if LLMNR is disabled, this attack fails at step one — which means the "detection" that matters most is a configuration check, not a log query. Audit whether LLMNR/NBT-NS is even enabled.
+
+## Mitigation
+
+- Disable LLMNR via GPO (Computer Configuration → Administrative Templates → Network → DNS Client → Turn off Multicast Name Resolution).
+
+- Disable NBT-NS on the adapter (NetBIOS over TCP/IP → Disabled), or via DHCP option.
+DNS is the answer: if name resolution falls back to DNS, there's nothing to poison. Prefer DNS and keep it healthy.
+
+- SMB signing (required, not just enabled) — blocks the SMB relay half of the attack when the captured hash can't be cracked.
+
+- LDAP signing + channel binding — blocks NTLM relay to LDAP.
+
+- Strong, unique passwords — a captured NTLMv2 hash is crackable offline; a 25+ char random password makes that pointless. (The lab cracked Welcome1 off rockyou in seconds.)
+
+- MFA everywhere it's supported, so a stolen password isn't a session.

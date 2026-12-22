@@ -6,7 +6,7 @@ Kerberoasting targets service accounts that have Service Principal Names (SPNs) 
 
 &nbsp;
 
-## 1. Request the Service Ticket
+## Request the Service Ticket
 
 We use Impacket to request a Kerberos service ticket for any account with an SPN registered in the domain.
 
@@ -28,7 +28,7 @@ The `sqlservice` account was identified with the SPN `MSSQLSvc/corp.local:1433` 
 
 &nbsp;
 
-## 2. Crack the Hash
+## Crack the Hash
 
 We use Hashcat to crack the Kerberos TGS-REP hash offline against the rockyou wordlist.
 
@@ -50,6 +50,18 @@ The password for the `sqlservice` account was successfully recovered in plaintex
 
 &nbsp;
 
-## Result
+## Results
 
 With the cracked service account password, an attacker can authenticate as that service account, potentially accessing sensitive systems or escalating privileges further within the domain.
+
+## Detection
+**MITRE ATT&CK:** T1558.003
+
+- Event ID 4769 — abnormal volume of TGS requests from a single workstation
+
+- Ticket encryption type matters: RC4 (0x17) cracks cheap, AES (0x12) resists offline guessing
+
+## Mitigation
+- gMSA or 25+ char random passwords on all SPN-registered accounts
+
+- Rotate service account credentials regularly
