@@ -1,42 +1,31 @@
-# Thank you, for your service (account)
+# Thank you, for your service, account
 
-### A lab Active Directory vs Multiple Attacks
+## A full Active Directory attack chain, from broadcast poisoning to golden ticket
 
 ## Table of Contents
 
 1. Overview
 2. Lab Environment
 3. Reconnaissance and Enumeration
-4. Attack Techniques
-    - 4.1 LLMNR / NBT-NS Poisoning
-    - 4.2 Kerberoasting
-    - 4.3 BloodHound Privilege Escalation
-    - 4.4 Pass-the-Hash
-5. Additional Techniques
-    - 5.1 AS-REP Roasting
-    - 5.2 SMB Share Enumeration
-    - 5.3 DCSync
-    - 5.4 Golden Ticket
-6. Detection Opportunities
-7. Mitigation Strategies
-8. Conclusion
-9. References
+4. Attack Techniques (index)
+5. Detection Opportunities
+6. Mitigation Strategies
+7. Conclusion
+8. References
 
 ---
 
 ## 1. Overview
 
-This document describes a simulated Active Directory attack lab designed to demonstrate common techniques used by attackers to compromise enterprise Windows environments.
+This lab documents a simulated Active Directory penetration test against a small enterprise domain (**corp.local**), executing a full attack chain from credential capture through domain dominance.
 
-The objective of this lab was to gain hands-on experience with credential attacks, Active Directory enumeration, privilege escalation, and lateral movement techniques.
+The chain demonstrates credential attacks, Active Directory enumeration, privilege escalation, and lateral movement — ending with extraction of the `krbtgt` hash and a forged Golden Ticket granting persistent domain access.
 
-The environment consists of a small domain with a domain controller, a domain-joined workstation, and an attacker machine running Parrot Security OS.
+Each technique has its own writeup with full methodology, evidence, detection, and mitigation — linked in the index below.
 
 ---
 
 ## 2. Lab Environment
-
-The Parrot Security OS system acts as the attacker platform and performs reconnaissance and exploitation against the domain environment. The Windows Server system functions as the domain controller for the **corp.local** Active Directory domain, while the Windows 11 machine represents a typical enterprise workstation.
 
 ```
         +----------------------+
@@ -52,7 +41,7 @@ The Parrot Security OS system acts as the attacker platform and performs reconna
 |       Active Directory Network       |
 |                                      |
 |   +---------------------------+      |
-|   | Windows Server 2022       |      |
+|   | Windows Server 2025       |      |
 |   | Domain Controller         |      |
 |   | Domain: corp.local        |      |
 |   | DNS / AD DS               |      |
@@ -69,224 +58,104 @@ The Parrot Security OS system acts as the attacker platform and performs reconna
 ```
 
 | System            | Operating System    | Role                        | IP Address     |
-| ----------------- | ------------------- | --------------------------- | -------------- |
-| Domain Controller | Windows Server 2022 | Active Directory / DNS      | 192.168.91.129 |
-| Workstation       | Windows 11          | Domain User Host            | 192.168.91.130 |
+|-------------------|---------------------|-----------------------------|----------------|
+| Domain Controller | Windows Server 2025 | Active Directory / DNS      | 192.168.91.129 |
+| Workstation       | Windows 11 Pro      | Domain User Host            | 192.168.91.130 |
 | Attacker          | Parrot Security OS  | Penetration Testing Machine | 192.168.91.128 |
 
-Network Range: 192.168.91.0/24
+- **Domain:** corp.local
+- **Network:** 192.168.91.0/24
+- **Virtualization:** VMware Workstation Pro
+- **DNS:** Domain Controller
 
-Virtualization Platform: VMware Workstation Pro
+### Tools Used
 
-DNS Provider: Domain Controller
+| Tool | Purpose |
+|------|---------|
+| Responder | LLMNR/NBT-NS poisoning and credential capture |
+| Hashcat | Offline password cracking |
+| CrackMapExec | Active Directory enumeration and credential validation |
+| BloodHound / SharpHound | Privilege escalation path analysis |
+| Impacket | Kerberos attacks, credential dumping, pass-the-hash |
 
 ---
 
 ## 3. Reconnaissance and Enumeration
 
-Initial reconnaissance was performed to identify accessible systems, users, and network resources.
+Initial reconnaissance identified accessible systems, users, and network resources before active exploitation.
 
-### Enumeration Activities
-
-- Network host identification
-- SMB share discovery
-- Domain user enumeration
-- Active Directory relationship discovery
-
-### Tools Used
-
-- Responder
-- CrackMapExec
-- BloodHound
-- Impacket
+| Activity | Purpose |
+|----------|---------|
+| Network host identification | Map live systems in 192.168.91.0/24 |
+| SMB share discovery | Find accessible network resources |
+| Domain user enumeration | Build a target list of accounts |
+| AD relationship discovery (BloodHound) | Chart privilege escalation paths |
 
 ---
 
 ## 4. Attack Techniques
 
-The following attack techniques were demonstrated in this lab:
+| # | Attack | MITRE ATT&CK | Writeup |
+|---|--------|--------------|---------|
+| 4.1 | LLMNR / NBT-NS Poisoning | T1557.001 | [View](individual-attacks/llmnr-poisoning.md) |
+| 4.2 | Kerberoasting | T1558.003 | [View](individual-attacks/kerberoasting.md) |
+| 4.3 | BloodHound Privilege Escalation | T1087 / T1069 | [View](individual-attacks/bloodhound.md) |
+| 4.4 | Pass-the-Hash | T1550.002 | [View](individual-attacks/pass-the-hash.md) |
+| 5.1 | AS-REP Roasting | T1558.004 | [View](individual-attacks/as-rep-roasting.md) |
+| 5.2 | SMB Share Enumeration | T1135 | [View](individual-attacks/smb-enumeration.md) |
+| 5.3 | DCSync | T1003.006 | [View](individual-attacks/dcsync.md) |
+| 5.4 | Golden Ticket | T1558.001 | [View](individual-attacks/golden-ticket.md) |
 
-1. LLMNR Poisoning
-2. Kerberoasting
-3. Active Directory Privilege Escalation using BloodHound
-4. Pass-the-Hash
-5. AS-REP Roasting
-6. SMB Share Enumeration
-7. DCSync
-8. Golden Ticket
-
----
-
-### 4.1 LLMNR / NBT-NS Poisoning
-
-**Objective**
-
-Capture NTLM authentication hashes by responding to broadcast name resolution requests on the network.
-
-**Method**
-
-The attacker system listens for LLMNR or NBT-NS broadcasts. When a victim system attempts to resolve an unknown hostname, the attacker responds and tricks the victim into authenticating, capturing an NTLMv2 hash in the process.
-
-**Evidence**
-
-![Responder](screenshots/responder2.png)
-
-Responder and hash in yellow pictured above.
-
-![CrackMapExec](screenshots/crackmapexec.png)
-
-Using CrackMapExec to verify creditenals.
+The full chain: **LLMNR poisoning → cracked NTLMv2 hash → Kerberoasting for service accounts → BloodHound path discovery → pass-the-hash domain takeover → AS-REP roasting, share enumeration, DCSync → Golden Ticket persistence.**
 
 ---
 
-### 4.2 Kerberoasting
+## 5. Detection Opportunities
 
-**Objective**
+Each technique writeup includes technique-specific detection guidance. Summary of primary indicators:
 
-Recover passwords for service accounts that have Service Principal Names (SPNs) registered in Active Directory.
+- **Kerberoasting (T1558.003):** abnormal volume of TGS requests (Event ID 4769) originating from a single workstation; note ticket encryption type — RC4 (0x17) vs AES (0x12) changes both cracking cost and baseline frequency
+- **AS-REP Roasting (T1558.004):** Event ID 4768 with pre-auth type 0 for accounts where pre-authentication was disabled
+- **DCSync (T1003.006):** Event 4662 with replication permissions (DS-Replication-Get-Changes) from a non-DC host
+- **Pass-the-Hash (T1550.002):** Event 4624 logon type 9 (NewCredentials), or 4624/4625 anomalies between internal hosts
+- **LLMNR/NBT-NS (T1557.001):** broadcast name-resolution traffic on UDP 5355/5353; any Responder-style response is anomalous in a hardened environment
 
-**Method**
-
-Kerberos service tickets are requested for accounts with SPNs. These tickets are encrypted using the service account password hash and can be cracked offline without any further interaction with the domain.
-
-**Evidence**
-
-![Kerberoast Hash](screenshots/kerberoasted.png)
-
-![Kerberoasted Close](screenshots/kerberoasted-upclose.png)
+These indicators are observable in Windows Event Logs, SIEM platforms, and network monitoring tools.
 
 ---
 
-### 4.3 BloodHound Privilege Escalation
+## 6. Mitigation Strategies
 
-**Objective**
-
-Identify privilege escalation paths within Active Directory relationships.
-
-**Method**
-
-Active Directory objects and permissions are collected using SharpHound and visualized using graph analysis in BloodHound to identify potential attack paths to Domain Admin.
-
-**Evidence**
-
-![BloodHound Map](screenshots/bloodhound-map.png)
-
-![BloodHound Attack Path](screenshots/bloodhound-if-jsmith-was-domain-admin.png)
-
----
-
-### 4.4 Pass-the-Hash
-
-**Objective**
-
-Authenticate to remote systems using captured NTLM password hashes without knowing the plaintext password.
-
-**Method**
-
-NTLM hashes are dumped from the domain controller using Impacket secretsdump, then reused to authenticate to the DC without needing the plaintext password.
-
-**Evidence**
-
-![Secrets Dump](screenshots/impacket-getting-the-hash.png)
-
-![Domain Takeover](screenshots/impacket-domain-takeover.png)
-
-### We get a shell!
-
-&nbsp;
-
-# 5. Additional Techniques
-
----
-
-## 5.1 AS-REP Roasting
-
-Accounts with Kerberos pre-authentication disabled expose encrypted authentication responses that can be cracked offline to recover plaintext passwords. The first screenshot is the hash, and the second is after hashcat cracked it.
-
-![AS-REP Hash](screenshots/as-rep-hash.png)
-
-The hash pictured above and the cracked hash pictured below.
-
-![AS-REP Cracked](screenshots/as-rep-hash-cracked.png)
-
----
-
-## 5.2 SMB Share Enumeration
-
-Network shares were enumerated to identify accessible resources and potentially sensitive files stored within the domain environment.
-
-![SMB Shares](screenshots/enum-shares.png)
-
-![SMB SYSVOL](screenshots/enum-shares-2.png)
-
----
-
-## 5.3 DCSync
-
-Attackers with replication privileges can impersonate a domain controller and request credential replication data, allowing extraction of password hashes for all domain users including the `krbtgt` account.
-
-![DCSync](screenshots/DCSync.png)
-
----
-
-## 5.4 Golden Ticket
-
-Using the `krbtgt` hash obtained via DCSync, a forged Kerberos ticket (Golden Ticket) can be created. This ticket grants persistent access to the domain and is valid even if user passwords are changed, as long as the `krbtgt` password remains the same.
-
-![Golden Ticket Domain SID](screenshots/golden-ticket-domain-sid.png)
-
-![Golden Ticket Forged](screenshots/golden-ticket-forged.png)
-
----
-
-## 6. Detection Opportunities
-
-Security teams may detect these attack techniques through monitoring and log analysis. Indicators may include:
-
-- abnormal Kerberos ticket requests originating from user workstations
-- excessive authentication failures across multiple user accounts
-- suspicious LLMNR or NBT-NS broadcast traffic on the network
-- unusual SMB authentication attempts between internal hosts
-- unexpected privilege escalation or changes in group membership
-- authentication events originating from non-standard systems
-
-These indicators can often be observed in Windows Event Logs, SIEM platforms, and network monitoring tools.
-
----
-
-## 7. Mitigation Strategies
-
-Organizations can reduce the risk of these attacks by implementing several defensive controls:
-
-- disable LLMNR and NBT-NS across the environment
+- disable LLMNR and NBT-NS across the environment via Group Policy
 - enforce SMB signing to prevent relay attacks
-- implement strong password policies and account lockout policies
+- strong password policies and account lockout policies — particularly for service accounts (25+ character random passwords, or gMSA)
 - deploy multi-factor authentication for privileged accounts
-- follow the principle of least privilege for user and service accounts
-- regularly audit Active Directory permissions and group memberships
+- least privilege for user and service accounts; tiered administrative model
+- **rotate the krbtgt account password twice** after any suspected DCSync/Golden Ticket activity to invalidate forged tickets
+- regularly audit Active Directory permissions and group memberships (BloodHound from the defensive side)
 - monitor authentication logs for unusual patterns
 
-These controls significantly reduce the effectiveness of common Active Directory attack techniques.
+---
+
+## 7. Conclusion
+
+The chain succeeded through stacked, mundane misconfigurations — not exotic vulnerabilities: LLMNR enabled by default, a Kerberoastable service account with a weak password, and over-permissive directory relationships.
+
+The highest-leverage fix is the cheapest one: disabling LLMNR/NBT-NS breaks the first link of the chain, and without initial credential capture, every later stage requires a different — and harder — foothold.
+
+In practice, the over-permissive directory relationships gave the greatest access: they turned a foothold into domain takeover, including the replication rights needed to obtain the `krbtgt` hash. The earliest single control that would have broken this documented chain was disabling LLMNR/NBT-NS, which prevents the initial credential capture and removes the foothold used by every later step.
 
 ---
 
-## 8. Conclusion
+## 8. References
 
-This lab demonstrates how common Active Directory misconfigurations can be leveraged by attackers to gain access to domain resources and escalate privileges within an enterprise environment.
-
-By performing these attacks in a controlled lab environment, it becomes possible to better understand how attackers move through a network and how defensive teams can detect and prevent these activities.
-
-Understanding these techniques is valuable for both offensive security testing and defensive security monitoring.
-
----
-
-## 9. References
-
-- Microsoft Active Directory Security Best Practices
 - MITRE ATT&CK Framework
+- Microsoft Active Directory Security Best Practices
 - Kerberos Authentication Documentation (Microsoft)
 - Impacket Tool Documentation
 - BloodHound Project Documentation
 - Responder Tool Documentation
 
 ---
+
+*Disclaimer: This lab was conducted in an isolated virtual environment for educational and defensive security research purposes only.*
