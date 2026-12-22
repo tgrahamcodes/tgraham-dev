@@ -9,7 +9,7 @@ export default function AppSecResume() {
 				<Link href="/resumes"><ArrowLeft size={14} aria-hidden="true" /> Back to résumés</Link>
 				<span>~/resumes/appsec</span>
 			</nav>
-			<ResumeViewer title="Application Security" file="Thomas_Graham_AppSec" />
+			<ResumeViewer title="Application Security" file="tgraham_cyber_final" />
 			<style>{`
 				.direct-resume-page { width: min(1120px, 100%); min-height: 100vh; margin: 0 auto; padding: 24px 24px 100px; color: #cad3f5; font-family: 'JetBrains Mono', ui-monospace, monospace; }
 				.direct-resume-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; font-size: 12px; }

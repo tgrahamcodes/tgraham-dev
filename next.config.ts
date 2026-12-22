@@ -2,7 +2,7 @@ import type { NextConfig } from 'next'
 
 const nextConfig: NextConfig = {
 	devIndicators: false,
-	allowedDevOrigins: ['http://localhost:3000', '192.168.8.184'],
+	allowedDevOrigins: ['http://localhost:3000'],
 	async headers() {
 		return [
 			{
