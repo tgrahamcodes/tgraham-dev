@@ -12,6 +12,10 @@
 
 # ai
 .claude/
+AGENTS.md
+
+# Github
+.github/
 
 # testing
 /coverage
