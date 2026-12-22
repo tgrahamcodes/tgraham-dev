@@ -1,294 +1,189 @@
 # Four Frames and a Funeral
 
-> _Capturing and cracking a WPA2-PSK handshake on a network I am legally allowed to be mean to._
+## Wireless Penetration Testing — WPA2 4-Way Handshake Analysis
 
-**Category:** Wireless / WPA2-PSK
-**Target:** `SpectrumSetup-E8` — a **decoy AP I stood up myself**, mimicking the local Charter/Spectrum/Netgear default SSID naming. BSSID `74:93:DA:XX:XX:XX` *(masked)*
-**Authorization:** Every AP here is my own decoy. I live rural — one real network in radio range, not a Spectrum gateway, not touched.
-**Rig:** Parrot OS + Realtek RTL8812AU (`88XXau` driver) in monitor mode
-**Toolchain:** `airmon-ng` · `airodump-ng` · `aireplay-ng` · `hcxpcapngtool` · `hashcat`
-**Body count:** four EAPOL frames, one deauthed doorbell, one recovered passphrase
-**Date:** 2026-04-30
+**Author:** Tom Graham  
+**Platform:** Linux  
+**Target:** Dedicated NETGEAR lab router configured for WPA2-Personal  
+**Series:** Security Research Portfolio — [tgraham.dev](https://tgraham.dev)  
+**Status:** Complete
 
----
+## Overview
 
-## A word from my lawyer
+A wireless network can advertise perfectly respectable encryption and still depend on a password that would not survive a particularly determined afternoon. This lab examines the relationship between WPA2-Personal authentication, the four-way handshake, and passphrase strength.
 
-Before anyone gets ideas: every access point in this writeup is one **I built**. I live deep
-enough into the countryside that my radio neighborhood contains exactly one real network, and
-it isn't a Spectrum gateway and isn't anywhere in these captures. The `SpectrumSetup-*` APs you
-see are **decoys I stood up myself** — same default SSID naming the local ISP gear uses, same
-weak-passphrase pattern (much more on that below) — so I could practice against a realistic
-regional target surface without ever touching anyone else's network. The deauthed client is my
-own Ring doorbell. The passphrases are mine, seeded on purpose.
+The objective was to capture and analyze wireless authentication traffic from a spare router that I own, then assess the feasibility of offline password guessing. The assessment successfully recovered the lab network's passphrase using a dictionary-based attack.
 
-If you run any of this against a network that isn't yours, the only writeup you'll be publishing
-is your statement to a judge. Capturing a handshake off someone else's AP and cracking it is
-unauthorized access, full stop, and "it was for my portfolio" has never once worked as a
-defense. Build your own range. Then be as mean to it as you like.
+Capturing authentication traffic is not, by itself, proof that a password has been recovered or that WPA2 encryption has been broken. The distinction between capturing a handshake and successfully auditing its associated passphrase is central to this exercise.
 
-Disclaimer over. On with the funeral.
+**Scope:** Testing was limited to the dedicated lab router and authorized clients. Nearby third-party networks were outside the scope of this research.
 
----
+## Table of Contents
 
-## The premise
-
-Here's the dirty secret WPA2-PSK has been keeping in plain sight since 2004: the entire
-security of the network rests on **one passphrase**. Capture the four-way handshake — the
-little cryptographic handshake-of-trust a client and AP perform when the client joins — and
-the AP has effectively handed you an IOU. You take that IOU home and brute-force it *offline*,
-on your own time, on your own GPU, where the AP can't rate-limit you, can't lock you out, and
-will never know it happened.
-
-My friend insists his wifi is uncrackable because the password is "really long." My friend's
-password is his dog's name and the year he graduated. We'll come back to my friend.
-
-For this lab the target is one of my decoys, `SpectrumSetup-E8`, seeded with a passphrase that
-follows the template the real gear out here loves: **adjective + noun + three digits**. (Yes,
-that's a real convention. Yes, it's as bad as it sounds. There's a whole section on it below.)
-I'm not here to prove I can crack a password I already know. I'm here to show how *little*
-stands between a captured handshake and a recovered key the moment the key follows a guessable
-template — and how an entire ISP footprint can end up sharing that one template.
-
-Four frames. One funeral. Let's go.
+- [Lab Environment](#lab-environment)
+- [Wireless Reconnaissance](#wireless-reconnaissance)
+- [Handshake Capture and Analysis](#handshake-capture-and-analysis)
+- [Password Strength Assessment](#password-strength-assessment)
+- [Results](#results)
+- [Detection Opportunities](#detection-opportunities)
+- [Mitigation](#mitigation)
+- [Conclusion](#conclusion)
+- [References](#references)
 
 ---
 
-## Step 1 — Monitor mode (teaching the card to mind everyone's business)
+## Lab Environment
 
-A normal Wi-Fi card only listens to traffic addressed to it, like a polite guest. Monitor mode
-tells the card to stop being polite and start reading the whole room.
+| Component | Purpose |
+|---|---|
+| Spare NETGEAR router | Dedicated WPA2-Personal target |
+| Linux workstation | Wireless security testing platform |
+| Compatible wireless adapter | Monitor-mode packet capture |
+| Aircrack-ng suite | Wireless reconnaissance, capture, and password auditing |
+| Wireshark | Protocol and packet analysis |
+| Wifite | Automated wireless auditing comparison |
 
-```
-$ sudo airmon-ng
+Monitor mode allows a compatible wireless adapter to observe frames without being associated with the access point. Packet injection is a separate hardware and driver capability.
 
-PHY     Interface       Driver  Chipset
-phy0    wlx00c0cab11d8a 88XXau  Realtek RTL8812AU 802.11a/b/g/n/ac 2T2R DB WLAN Adapter
-
-$ sudo airmon-ng start wlx00c0cab11d8a
-```
-
-`airmon-ng` immediately rats out two processes — `wpa_supplicant` and `NetworkManager` — which
-exist for the sole purpose of undoing whatever you just did, by helpfully flipping your card
-back to managed mode and channel-hopping at the worst possible moment. Send them to the
-funeral early:
-
-```
-$ sudo airmon-ng check kill
-```
-
-![Bringing the RTL8812AU up in monitor mode](screenshots/start-monitor-interface.png)
-
-`(monitor mode enabled)` — the card is now reading the whole neighborhood. Onward.
+![Wireless adapter monitor-mode setup](./screenshots/start-monitor-interface.png)
 
 ---
 
-## Step 2 — Recon (find the body before you bury it)
+## Wireless Reconnaissance
 
-```
-$ sudo airodump-ng wlx00c0cab11d8a
-```
+The initial phase focused on identifying the authorized access point and distinguishing it from other wireless networks in range.
 
-This dumps every AP and client in earshot. Worth noting how loud a residential block is — a
-dozen-plus networks, half of them ISP-default `SpectrumSetup-XX` gateways, all broadcasting
-their BSSIDs to anyone who asks. (I've left the neighbors' identifiers in the screenshot
-because BSSIDs are broadcast publicly anyway, but if you publish your own version, crop to
-your target. Be a good neighbor; don't be a WiGLE entry.)
+Using `airodump-ng`, the wireless environment was examined for relevant access point information, including:
 
-![airodump-ng — the whole noisy block, target in the pile](screenshots/airodump-scan.png)
+- Network name (SSID)
+- Access point identifier (BSSID)
+- Operating channel
+- Advertised security configuration
+- Associated wireless clients
 
-The one that matters is mine:
+This information was used to identify the lab target and focus subsequent capture activity on the authorized network.
 
-```
-BSSID                 CH   ENC   CIPHER  AUTH   ESSID
-74:93:DA:XX:XX:XX     6    WPA2  CCMP    PSK    SpectrumSetup-E8
-```
-
-Note the **channel (6)** and the **BSSID** — those tune the next command so I stop drinking
-from the firehose and point airodump at exactly one network:
-
-```
-$ sudo airodump-ng -c 6 --bssid 74:93:DA:XX:XX:XX -w capture wlx00c0cab11d8a
-```
-
-Now I'm parked on channel 6, recording only my own AP, writing everything to `capture-01.cap`.
-And I wait for a client to authenticate — or, because I'm impatient and this is a funeral
-after all, I make one.
+![Wireless reconnaissance output](./screenshots/airodump-scan.png)
 
 ---
 
-## Step 3 — The funeral (deauth)
+## Handshake Capture and Analysis
 
-WPA2 has a charming design quirk: management frames aren't authenticated. That means I can
-forge a **deauthentication** frame that looks like it came from the AP and politely inform a
-client that it's been kicked off. The client, being trusting, believes me, drops the
-connection — and then immediately tries to reconnect, performing a brand-new four-way
-handshake right in front of my recording.
+The WPA2 four-way handshake establishes session keys between a wireless client and an access point. Its EAPOL-Key exchanges demonstrate possession of the underlying key material without transmitting the plaintext Wi-Fi passphrase.
 
-I don't wait for the handshake. I schedule the funeral and the handshake shows up for it.
+The exchange uses nonces and message integrity checks to derive and confirm the Pairwise Transient Key (PTK). The four messages collectively establish that both sides possess the necessary key material.
 
-```
-$ sudo aireplay-ng --deauth 5 -a 74:93:DA:XX:XX:XX -c 90:48:6C:XX:XX:XX wlx00c0cab11d8a
-```
+The capture process used `airmon-ng` to enable monitor mode and `airodump-ng` to observe the target network's wireless traffic. Authentication activity was captured during an authorized client's reconnection.
 
-- `-a` is the AP (my gateway).
-- `-c` is the client I'm evicting — in this case my own **Ring doorbell**, which has now been
-  rebooted more times for science than for any actual doorbell-related reason.
+EAPOL frames corresponding to the WPA2 four-way handshake were successfully captured. The packet capture was then examined in Wireshark to inspect the authentication exchange.
 
-Five frames of "you're not on the guest list" and the doorbell scrambles to reconnect.
+![Wireless handshake evidence in Wireshark](./screenshots/handshake-a-wireshark.png)
+
+The important distinction is that capturing a handshake does not reveal the passphrase directly. It provides authentication material that can be used to validate candidate passphrases through an offline password audit.
 
 ---
 
-## Step 4 — Four frames
+## Password Strength Assessment
 
-The reconnection triggers the four-way handshake. Four EAPOL frames — Message 1 through
-Message 4 — and the part I actually need lives in the first two. I confirm the capture in
-Wireshark with the world's simplest display filter:
+With the handshake captured, the next phase evaluated the strength of the network's WPA2-Personal passphrase.
 
-```
-eapol
-```
+The manual assessment used `aircrack-ng` to perform an offline dictionary attack against the captured authentication material.
 
-![The four-way handshake — all four EAPOL frames, captured](screenshots/handshake-a-wireshark.png)
+The candidate wordlist was based on the [NETGEAR WPA Wordlist](https://github.com/nmatt0/netgear-wpa-wordlist), a project targeting predictable default passphrase patterns associated with certain NETGEAR routers.
 
-There they are: **Message 1 of 4**, **2 of 4**, **3 of 4**, **4 of 4**, between the AP and the
-doorbell. This is the titular four frames. Everything before this was logistics; this is the
-handshake that turns into a crackable hash. The doorbell never knew it attended its own
-funeral.
+The wordlist approach illustrates how manufacturer-associated password patterns can reduce the effective search space when credentials follow predictable formats.
 
----
+**Result:** The lab network's passphrase was successfully recovered through offline dictionary-based password auditing.
 
-## Step 5 — Cracking it (the offline part where the AP can't help anymore)
+This was a password-guessing result, not a cryptographic break of WPA2. Recovery depended on the candidate passphrase being represented by the tested wordlist.
 
-`hashcat` wants the handshake in its `22000` format, not raw pcap. Convert it:
+The recovered passphrase is intentionally omitted from this report.
 
-```
-$ hcxpcapngtool -o handshake.hc22000 capture-01.cap
-```
+### Automated Comparison with Wifite
 
-Then point hashcat at it. The realistic attack — the one that works *without* knowing the word
-in advance — is a **hybrid**: feed the adjective+noun combinations from `NetgearKiller.dict` and
-let hashcat staple a 3-digit mask onto each one:
+After completing the manual assessment with the Aircrack-ng suite, the process was repeated using Wifite.
 
-```
-$ hashcat -m 22000 handshake.hc22000 -a 6 NetgearKiller.dict '?d?d?d'
-```
+Wifite provided an automated approach to wireless reconnaissance and auditing. Running both approaches offered a useful comparison between manually controlling the individual tools and using an automated wireless auditing interface.
 
-- `-m 22000` → WPA-PBKDF2-PMKID+EAPOL
-- `-a 6` → hybrid wordlist + mask
-- `NetgearKiller.dict` → the adjective+noun base words modeling the regional pattern
-- `?d?d?d` → the three trailing digits, all 1,000 combinations per word
+![Wifite lab screenshot](./screenshots/wifite.png)
 
-(In the screenshot below I cut a corner for time — since it's my own decoy and I knew the exact
-base word, I ran it as a pure mask `<word>?d?d?d`, which is why hashcat reports a 1,000-candidate
-keyspace and a 0-second crack. Let `NetgearKiller.dict` do the word-guessing instead and the
-keyspace becomes `len(dict) × 1000` — still trivial, just less of a layup. Math's in the threat
-model.)
+The exercise demonstrated that the same lab objective could be approached through both a manual workflow and an automated tool.
 
-![hashcat: Status...... Cracked (passphrase redacted — it's my live network)](screenshots/crack-redacted.png)
-
-`Status.....: Cracked`. Search space was **1,000 candidates**. Time elapsed: **0 seconds**.
-The GPU didn't break a sweat — `Temp: 65c`, which is cooler than it runs playing a YouTube
-video. The passphrase is redacted not because it's precious but because the *pattern* is the
-finding, not the specific word — and printing a working example just hands the next person a
-copy-paste.
+The comparison also highlighted the distinction between understanding and controlling individual testing steps versus relying on an automated interface to orchestrate them.
 
 ---
 
-## Threat model: the NetgearKiller pattern
+## Results
 
-Here's the part actually worth your attention — and the reason I built a whole street of fake
-Spectrum APs instead of just one.
+| Activity | Result |
+|---|---|
+| Lab router setup | Completed |
+| Monitor-mode setup | Completed |
+| Wireless reconnaissance | Completed |
+| EAPOL frame capture | Successful |
+| WPA2 four-way handshake capture | Successful |
+| Wireshark packet analysis | Completed |
+| Offline dictionary attack | Successful |
+| Passphrase recovery | Successful |
+| Wifite comparison | Completed |
 
-Out here on the East Coast, a lot of the ISP-provisioned and consumer gear — Netgear units,
-Charter/Spectrum-branded ones — ends up with passphrases that follow a recognizable template:
+The assessment demonstrated that a captured WPA2 four-way handshake can provide the material needed for offline password auditing. The successful recovery highlighted the risks associated with predictable passphrases.
 
-```
-adjective + noun + ###
-```
+The result is specific to the tested network and candidate wordlist. It does not establish that every NETGEAR default passphrase is predictable or that every WPA2-Personal network is susceptible to recovery using the same candidate list.
 
-`brightcanyon402`. `coldriver118`. `chillyspoon232`. Human-memorable, vendor-encouraged, and
-catastrophic for the defender, because it converts a theoretically enormous keyspace into a
-tiny, *structured* one. That structure is exactly what `NetgearKiller.dict` exists to exploit.
-
-**The keyspace math.** A genuinely random 12-character passphrase lives in a space of roughly
-95¹² ≈ 5.4 × 10²³ candidates — not happening on a home rig before the sun burns out. The pattern
-above is a different universe:
-
-```
-candidates ≈ (#adjectives × #nouns) × 10³
-```
-
-`NetgearKiller.dict` holds the adjective+noun combinations; the `?d?d?d` hybrid mask supplies the
-final three digits (1,000 options each). Even a generous list — a few thousand word-pairs — lands
-you in the low millions of candidates total. At the ~6,500 H/s this modest Realtek-plus-CPU combo
-managed, that's seconds to a couple of minutes. On a real cracking rig it's a rounding error.
-
-**Why the *convention* is the vulnerability, not the password.** The failure here isn't one bad
-passphrase — it's that a naming-and-passphrase convention shared across an ISP's footprint means
-one wordlist generalizes to thousands of homes. Read the SSID (`SpectrumSetup-XX` tells you the
-gear and the region) and you already know which list to reach for before you've captured a single
-frame. That's the part that should keep a defender up at night: the attacker isn't guessing *your*
-password, they're guessing your *vendor's habit* — and you inherited it whether you knew or not.
-
-**What actually breaks it:** a long random passphrase (kills the dictionary), WPA3-SAE (kills the
-offline attack outright), and — for the vendors — not shipping a guessable template in the first
-place.
+Raw captures, password-auditing artifacts, and network identifiers should not be published without review and sanitization. Public evidence should exclude unrelated devices, credentials, authentication material, and the recovered passphrase.
 
 ---
 
-## Findings
+## Detection Opportunities
 
-*(Humor's done. This part's straight, because the lesson is the whole point.)*
+A captured WPA2 handshake does not necessarily indicate malicious activity. However, the activity surrounding unauthorized wireless reconnaissance and attempts to disrupt client connections can provide useful detection opportunities.
 
-- **WPA2-PSK is only as strong as its passphrase.** The protocol crypto is fine; the captured
-  handshake is not directly reversible. The weakness is entirely in human-chosen passphrases.
-  A real word plus a few digits collapses to a trivially small search space — here, 1,000
-  candidates cracked instantly.
-- **The four-way handshake is offline-crackable once captured.** No further interaction with
-  the AP is needed after capture. Rate-limiting, lockouts, and AP-side monitoring are
-  irrelevant to an offline attack.
-- **Deauthentication makes capture cheap.** Unauthenticated management frames let an attacker
-  force a re-handshake on demand rather than waiting for an organic client connection. 802.11w
-  (Protected Management Frames) mitigates this, but it is not universally enabled.
-- **IoT clients are reliable handshake sources.** Always-on devices (cameras, doorbells, plugs)
-  reconnect predictably after a deauth, giving an attacker a dependable trigger.
+Potential indicators include:
 
-### Mitigations
+- **Deauthentication and disassociation activity:** Unexpected bursts of management frames may indicate attempts to force clients to reconnect.
+- **Repeated authentication activity:** Unusual authentication or association patterns may indicate wireless disruption or unauthorized access attempts.
+- **Unexpected wireless clients:** Monitor for unknown devices associating with the access point.
+- **Wireless intrusion detection:** Wireless IDS/IPS capabilities can help identify suspicious management-frame activity, rogue access points, and unusual client behavior.
+- **Access point logging:** Review authentication failures, client connection events, and configuration changes.
 
-- Use a **long, random passphrase** (20+ characters, no dictionary words). This is the single
-  highest-impact control and defeats both wordlist and mask attacks by exploding the search
-  space.
-- Move to **WPA3-SAE** where supported. SAE (Dragonfly) is resistant to offline dictionary
-  attacks against captured exchanges.
-- Enable **802.11w / Protected Management Frames** to blunt deauthentication attacks.
-- Treat the SSID/BSSID as semi-public and don't reuse a guessable passphrase pattern across
-  networks.
+An important limitation is that offline password auditing happens outside the access point. Once authentication material has been captured, subsequent password guessing may generate no additional wireless traffic. Network-side monitoring alone may therefore not reveal the offline attack.
+
+These are proposed detection opportunities, not detections validated by this lab. The exercise focused on authentication capture and password auditing rather than implementing a wireless intrusion detection system.
 
 ---
 
-## Housekeeping / OPSEC notes
+## Mitigation
 
-- Every AP in this writeup is a decoy I stood up myself; the BSSID and recovered passphrase are
-  still masked/redacted, since the point is the pattern, not any specific credential.
-- The decoys and their capture artifacts are disposable lab gear — nothing here is a live
-  production network or a real person's credentials.
-- The `wifite` run from this session is deliberately left out: it automates the whole chain into
-  one command, and the manual `aircrack-ng` workflow above is both more instructive and the
-  better story. (It hit another of my own `SpectrumSetup-*` decoys, not anyone else's gear.)
+The following measures help reduce exposure to wireless password attacks:
+
+- **Use a strong, unique passphrase:** Replace manufacturer-provided credentials with a randomly generated password that does not follow predictable patterns.
+- **Prefer WPA3-Personal:** Use WPA3 where supported by the access point and client devices.
+- **Enable Protected Management Frames (PMF):** Require PMF where compatible, or use the strongest supported setting, to help protect against forged deauthentication and disassociation frames.
+- **Disable WPS:** Avoid exposing an additional authentication mechanism that may weaken the network's overall security.
+- **Keep firmware updated:** Apply vendor security updates to address known wireless and management vulnerabilities.
+- **Segment wireless clients:** Use guest networking or VLAN separation to limit access to trusted systems and sensitive resources.
+- **Monitor wireless activity:** Review connected clients and authentication events, and consider wireless IDS/IPS for additional visibility.
+
+PMF can reduce exposure to certain forged management-frame attacks, but it does not prevent passive observation of all wireless traffic. Strong passphrases remain essential on WPA2-Personal networks.
 
 ---
 
-## Epilogue: my friend
+## Conclusion
 
-Remember my friend, the one with the uncrackable "really long" password that turned out to be
-his dog's name and a graduation year? That's a twelve-character dictionary-word-plus-digits
-passphrase. That's a mask attack with a wordlist prefix. That's a Tuesday.
+This project examined WPA2-Personal authentication at the protocol level, from monitor-mode reconnaissance and handshake capture through offline password auditing.
 
-I didn't crack my friend's network, because my friend's network isn't mine and I've already
-given that speech once in this document. But I did show him this writeup. He changed his
-password.
+The assessment successfully captured the four-way handshake, recovered the lab network's passphrase using a dictionary-based attack, and repeated the exercise with Wifite for comparison.
 
-It's now his *other* dog's name and a graduation year.
+The central finding is that WPA2 security depends heavily on passphrase quality. A predictable default password can undermine an otherwise sound encryption configuration when an attacker obtains the authentication material needed for offline guessing.
 
-We're going to talk about my friend again in the next lab.
+The exercise also reinforced an important distinction in wireless security testing: obtaining authentication material and successfully recovering a passphrase are two separate outcomes. Both matter when evaluating the practical security of a WPA2-Personal deployment.
+
+Four frames are interesting. A verified finding is better.
+
+## References
+
+- [Wireshark — IEEE 802.11 decryption and authentication background](https://wiki.wireshark.org/HowToDecrypt802.11/)
+- [Cisco — Fundamentals of 802.11 wireless sniffing](https://www.cisco.com/c/en/us/support/docs/wireless-mobility/80211/200527-Fundamentals-of-802-11-Wireless-Sniffing.html)
+- [NSA — Best practices for securing your home network](https://media.defense.gov/2023/Feb/22/2003165170/0/0/0/CSI_BEST_PRACTICES_FOR_SECURING_YOUR_HOME_NETWORK.PDF)
+- [NETGEAR WPA Wordlist — Candidate wordlist research](https://github.com/nmatt0/netgear-wpa-wordlist)

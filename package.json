@@ -8,10 +8,11 @@
 		"start": "next start",
 		"lint": "eslint src",
 		"lint:fix": "eslint src --fix",
-		"format": "prettier --write .", 
+		"format": "prettier --write .",
 		"format:check": "prettier --check .",
 		"format:debug": "prettier --check --log-level debug .",
-		"test": "test"
+		"test": "test",
+		"sync:labs": "node scripts/sync-labs.mjs"
 	},
 	"dependencies": {
 		"lucide-react": "^1.14.0",
