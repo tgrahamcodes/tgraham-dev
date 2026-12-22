@@ -20,68 +20,134 @@ const labs = {
 
 const apply = process.argv.includes('--apply')
 const plan = []
-const issues = []
+const issues = [] // block --apply
+const warnings = [] // reported, but do not block
 
-const imagePattern = /!\[[^\]]*\]\(\s*(?:<([^>]+)>|([^\s)]+))/g
+const IMAGE_EXT = /\.(png|jpe?g|webp|gif|svg)$/i
+const markdownImage = /!\[[^\]]*\]\(\s*(?:<([^>]+)>|([^\s)]+))/g
+const htmlImage = /<img\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/gi
+// [text](target) that is not an image; target may carry a #fragment
+const markdownLink = /(?<!!)\[[^\]]*\]\(\s*(?:<([^>]+)>|([^\s)]+))/g
+
+const isExternal = (ref) =>
+	/^[a-z][a-z0-9+.-]*:/i.test(ref) || ref.startsWith('/') || ref.startsWith('#')
+
+// Resolve a reference relative to a document's folder (both relative to the
+// lab root). Returns null if it is external or escapes the lab.
+function resolveRef(docDir, ref) {
+	let decoded
+	try {
+		decoded = decodeURIComponent(ref.split('#')[0])
+	} catch {
+		return { error: `invalid URL ${ref}` }
+	}
+	if (!decoded || decoded.includes('\\')) return { error: `unsupported path ${ref}` }
+	const target = path.posix.normalize(path.posix.join(docDir, decoded))
+	if (target.startsWith('..') || target.startsWith('/'))
+		return { error: `path leaves the lab: ${ref}` }
+	return { target }
+}
+
+// Find a file by relative path ignoring letter case, the way macOS does.
+// Returns the path as actually spelled on disk.
+async function findCaseInsensitive(baseDir, rel) {
+	let current = baseDir
+	const parts = []
+	for (const part of rel.split('/')) {
+		let entries
+		try {
+			entries = await fs.readdir(current)
+		} catch {
+			return null
+		}
+		const hit =
+			entries.find((e) => e === part) ??
+			entries.find((e) => e.toLowerCase() === part.toLowerCase())
+		if (!hit) return null
+		parts.push(hit)
+		current = path.join(current, hit)
+	}
+	return parts.join('/')
+}
+
+// Only regular files that really live inside the lab folder (no symlink escapes).
+async function isInsideLab(labSource, rel) {
+	try {
+		const real = await fs.realpath(path.join(labSource, rel))
+		const realLab = await fs.realpath(labSource)
+		return real.startsWith(realLab + path.sep) && (await fs.stat(real)).isFile()
+	} catch {
+		return false
+	}
+}
 
 for (const [sourceLab, lab] of Object.entries(labs)) {
 	const labSource = path.join(source, sourceLab)
-	const readme = path.join(labSource, 'README.md')
-	let markdown
 
 	try {
-		markdown = await fs.readFile(readme, 'utf8')
+		await fs.access(path.join(labSource, 'README.md'))
 	} catch {
 		issues.push(`${sourceLab}: README.md not found in ${source}`)
 		continue
 	}
 
-	plan.push([readme, path.join(root, 'src', 'app', 'labs', lab, 'README.md')])
-
+	// Walk README.md and every .md page it links to (and those pages' links).
+	const queue = ['README.md']
+	const docs = new Set()
 	const images = new Set()
 
-	for (const match of markdown.matchAll(imagePattern)) {
-		const raw = match[1] || match[2]
-		let relative
+	while (queue.length) {
+		const doc = queue.shift()
+		if (docs.has(doc)) continue
+		docs.add(doc)
 
-		try {
-			relative = decodeURIComponent(raw).replace(/^\.\//, '')
-		} catch {
-			issues.push(`${lab}: invalid image URL ${raw}`)
-			continue
+		const markdown = await fs.readFile(path.join(labSource, doc), 'utf8')
+		const docDir = path.posix.dirname(doc) === '.' ? '' : path.posix.dirname(doc)
+
+		plan.push([path.join(labSource, doc), path.join(root, 'src', 'app', 'labs', lab, doc)])
+
+		for (const match of markdown.matchAll(markdownLink)) {
+			const raw = match[1] || match[2]
+			if (isExternal(raw) || !raw.split('#')[0].toLowerCase().endsWith('.md')) continue
+			const { target, error } = resolveRef(docDir, raw)
+			if (error) {
+				issues.push(`${sourceLab}/${doc}: link ${error}`)
+				continue
+			}
+			const found = await findCaseInsensitive(labSource, target)
+			if (!found || !(await isInsideLab(labSource, found))) {
+				warnings.push(`${sourceLab}/${doc}: linked page not found: ${raw}`)
+				continue
+			}
+			queue.push(found)
 		}
 
-		if (
-			!relative.startsWith('screenshots/') ||
-			relative.includes('\\') ||
-			relative.split('/').some((p) => p === '..' || p === '.') ||
-			!/\.(png|jpe?g|webp|gif|svg)$/i.test(relative)
-		) {
-			issues.push(`${lab}: image requires manual review: ${raw}`)
-			continue
+		const imageRefs = [
+			...[...markdown.matchAll(markdownImage)].map((m) => m[1] || m[2]),
+			...[...markdown.matchAll(htmlImage)].map((m) => m[1]),
+		]
+		for (const raw of imageRefs) {
+			if (isExternal(raw)) continue
+			const { target, error } = resolveRef(docDir, raw)
+			if (error || !IMAGE_EXT.test(target ?? '')) {
+				issues.push(`${sourceLab}/${doc}: image requires manual review: ${raw}`)
+				continue
+			}
+			if (!(await isInsideLab(labSource, target))) {
+				// The site serves images by exact name, so a case mismatch counts as missing.
+				const other = await findCaseInsensitive(labSource, target)
+				warnings.push(
+					`${sourceLab}/${doc}: missing image ${raw}` +
+						(other ? ` (on disk as ${other}; letter case differs)` : '')
+				)
+				continue
+			}
+			images.add(target)
 		}
-
-		images.add(relative)
 	}
 
-	for (const relative of images) {
-		const src = path.join(labSource, relative)
-
-		try {
-			const realSource = await fs.realpath(src)
-			const realLab = await fs.realpath(labSource)
-
-			if (
-				!realSource.startsWith(realLab + path.sep) ||
-				!(await fs.stat(realSource)).isFile()
-			) {
-				throw new Error('Not a regular file inside lab')
-			}
-
-			plan.push([src, path.join(root, 'public', 'lab-evidence', lab, relative)])
-		} catch {
-			issues.push(`${lab}: missing or unsafe image ${relative}`)
-		}
+	for (const rel of images) {
+		plan.push([path.join(labSource, rel), path.join(root, 'public', 'lab-evidence', lab, rel)])
 	}
 }
 
@@ -89,6 +155,13 @@ console.log(`Source: ${source}\n`)
 
 for (const [src, dest] of plan) {
 	console.log(`${path.relative(source, src)} -> ${path.relative(root, dest)}`)
+}
+
+if (warnings.length) {
+	console.warn(
+		'\nWarnings (these will show as alt text or a broken link on the site):\n' +
+			warnings.join('\n')
+	)
 }
 
 if (issues.length) {

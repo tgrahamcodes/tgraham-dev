@@ -1,5 +1,4 @@
 # Case 03 — I'll Take Federal Prison for $400, Alec
-
 ---
 
 **Author:** Tom Graham  
@@ -11,21 +10,20 @@
 
 ## Prerequisites
 
-| Tool     | Purpose                       | Install                                        |
-| -------- | ----------------------------- | ---------------------------------------------- |
-| vt-cli   | VirusTotal CLI (with API key) | [GitHub](https://github.com/VirusTotal/vt-cli) |
-| unzip    | Extract ZIP archives          | `sudo apt install unzip`                       |
-| xxd      | Hex dump analysis             | built-in                                       |
-| binutils | strings analysis              | `sudo apt install binutils`                    |
-| Sherlock | OSINT username search         | `sudo apt install sherlock`                    |
+| Tool | Purpose | Install |
+|------|---------|---------|
+| vt-cli | VirusTotal CLI (with API key) | [GitHub](https://github.com/VirusTotal/vt-cli) |
+| unzip | Extract ZIP archives | `sudo apt install unzip` |
+| xxd | Hex dump analysis | built-in |
+| binutils | strings analysis | `sudo apt install binutils` |
+| Sherlock | OSINT username search | `sudo apt install sherlock` |
 
 ---
 
 ## Background
-
 ---
 
-My friend, who we will now start to refer to as SWIM (Someone Who Isn't Me), has once again graced me with a file from the not suspect at all Mega.nz vault. This time, SWIM has acquired Cobalt Strike — a Command & Control framework so powerful it has been used by nation state actors, ransomware gangs, and apparently, SWIM's study group.
+My friend, who we will now start to refer to as SWIM (Someone Who Isn't Me), has once again graced me with a file from the not suspect at all Mega.nz vault. This time, SWIM has acquired Cobalt Strike — a Command & Control framework so powerful it has been used by nation state actors, ransomware gangs, and apparently, SWIM's study group. 
 
 SWIM, whose legal name may or may not be Alec Trebak, obtained this particular sample via a dead drop on a floppy disk — allegedly from a guest appearance by one Kevin Mitnick on his game show. What Mitnick was doing on a game show is unclear. What he left behind was not. Trust no one.
 
@@ -78,7 +76,7 @@ The first interesting file is the license token:
 
 <img src="./screenshots/case03-cobalt-strike-license.png" width="1250">
 
-**Figure 2 — The cobaltstrike.auth file in hex. Two Base64 encoded strings are embedded — cryptographically signed license tokens. Without Fortra's private key there is no way to decode what's inside. The crack, if there is one,
+**Figure 2 — The cobaltstrike.auth file in hex. Two Base64 encoded strings are embedded — cryptographically signed license tokens. Without Fortra's private key there is no way to decode what's inside. The crack, if there is one, 
 is not here.**
 
 ---
@@ -92,14 +90,14 @@ vt file fa0b9f181f3c676d2124d4a6d2be0a12fdad5da124b8d525b8c91d747288a781 > vt-te
 Interesting portion from the TeamServerImage file:
 
 ```json
-malicious: 0
+malicious: 0         
 suspicious: 0
 harmless: 0
 
 sandbox_verdicts:
   Zenbox Linux:
     category: "harmless"
-    confidence: 99
+    confidence: 99    
     malware_classification: "CLEAN"     # This is, 99% chance, a clean file from a real Cobalt Strike installation
 
 times_submitted: 79   # submitted 79 times
@@ -129,13 +127,12 @@ Here is the GUI of the **bad** file:
 
 &nbsp;
 
-I mean:
 
+I mean:
 ```yaml
 malicious: 45
 undetected: 19
 ```
-
 Seems pretty malicious.
 
 &nbsp;
@@ -149,26 +146,26 @@ Seems pretty malicious.
 Also, these aren't random sec software companies, they are all notable... haha almost, sorry again! Dr.Web
 
 ```yaml
-Microsoft: 'VirTool:Java/CobaltStrike.A'
-Elastic: 'Windows.Trojan.CobaltStrike'
-Kaspersky: 'Trojan-Dropper.Java.Agent.aq'
-Sangfor: 'Trojan.Win32.CobaltStrike'
-VBA32: 'Trojan.Cobalt'
-SentinelOne: 'Static AI - Malicious PE'
-DrWeb: 'Java.Inject.4'
-ESET-NOD32: 'multiple detections'
+Microsoft:    "VirTool:Java/CobaltStrike.A"
+Elastic:      "Windows.Trojan.CobaltStrike"
+Kaspersky:    "Trojan-Dropper.Java.Agent.aq"
+Sangfor:      "Trojan.Win32.CobaltStrike"
+VBA32:        "Trojan.Cobalt"
+SentinelOne:  "Static AI - Malicious PE"
+DrWeb:        "Java.Inject.4"
+ESET-NOD32:   "multiple detections"
 ```
 
 Andddddd the tags...
 
 ```yaml
 tags:
-    - 'exploit' # WELP
-    - 'spreader' # Spreading potential to other systems
-    - 'cve-2013-2465' # Java exploit
-    - 'cve-2011-3544' # Java exploit
-    - 'detect-debug-environment'
-    - 'checks-cpu-name'
+  - "exploit"           # WELP
+  - "spreader"          # Spreading potential to other systems
+  - "cve-2013-2465"     # Java exploit
+  - "cve-2011-3544"     # Java exploit
+  - "detect-debug-environment"
+  - "checks-cpu-name"
 ```
 
 ---
@@ -186,7 +183,6 @@ tags:
 These YARA rules are specifically written to detect legitimate Cobalt Strike, not just malicious ones.
 
 Yara rules hit:
-
 - "Identifies Invoke Assembly module from Cobalt Strike"
 - "Identifies UAC Bypass module from Cobalt Strike"
 - "Detects unmodified CobaltStrike beacon DLL"

@@ -3,6 +3,8 @@ import path from 'path'
 import Link from 'next/link'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+import rehypeRaw from 'rehype-raw'
+import rehypeSanitize, { defaultSchema } from 'rehype-sanitize'
 
 // ─── lab metadata ──────────────────────────────────────────
 const labs: Record<string, { title: string; icon: string; folder: string }> = {
@@ -48,26 +50,97 @@ const labs: Record<string, { title: string; icon: string; folder: string }> = {
 	},
 }
 
-// ─── read local README.md ──────────────────────────────────
-function getReadme(slug: string) {
-	const folder = labs[slug]?.folder ?? slug
+// ─── locate lab documents ──────────────────────────────────
+const LABS_ROOT = path.join(process.cwd(), 'src', 'app', 'labs')
+const IMAGE_EXT = /\.(png|jpe?g|webp|gif|svg)$/i
+
+// Raw HTML in the write-ups (e.g. <img width=...>) is rendered, then sanitized
+// so nothing in a write-up can run as script on the site.
+const sanitizeSchema = {
+	...defaultSchema,
+	attributes: {
+		...defaultSchema.attributes,
+		img: ['src', 'alt', 'title', 'width', 'height'],
+	},
+}
+
+// Normalize a path relative to a document's folder; null if it leaves the lab.
+function resolveInLab(docDir: string, ref: string): string | null {
+	if (!ref || /^[a-z][a-z0-9+.-]*:/i.test(ref) || ref.startsWith('/') || ref.startsWith('#'))
+		return null
+	let decoded: string
 	try {
-		const filePath = path.join(process.cwd(), 'src', 'app', 'labs', folder, 'README.md')
-		return fs.readFileSync(filePath, 'utf8')
+		decoded = decodeURIComponent(ref)
 	} catch {
-		return '# error\n\ncould not load readme.'
+		return null
+	}
+	const target = path.posix.normalize(path.posix.join(docDir, decoded))
+	if (target.startsWith('..') || target.startsWith('/')) return null
+	return target
+}
+
+// Find a file under baseDir by relative path, ignoring letter case (macOS
+// does, so links like llmnr-poisoning.md -> LLMNR-Poisoning.md work locally).
+function findCaseInsensitive(baseDir: string, rel: string): string | null {
+	let current = baseDir
+	const parts: string[] = []
+	for (const part of rel.split('/').filter(Boolean)) {
+		if (part === '.' || part === '..') return null
+		let entries: string[]
+		try {
+			entries = fs.readdirSync(current)
+		} catch {
+			return null
+		}
+		const hit =
+			entries.find((e) => e === part) ??
+			entries.find((e) => e.toLowerCase() === part.toLowerCase())
+		if (!hit) return null
+		parts.push(hit)
+		current = path.join(current, hit)
+	}
+	return parts.join('/')
+}
+
+function readDoc(folder: string, docPath: string): string | null {
+	const found = findCaseInsensitive(path.join(LABS_ROOT, folder), docPath)
+	if (!found || !found.toLowerCase().endsWith('.md')) return null
+	try {
+		return fs.readFileSync(path.join(LABS_ROOT, folder, found), 'utf8')
+	} catch {
+		return null
 	}
 }
 
+const encodePath = (p: string) => p.split('/').map(encodeURIComponent).join('/')
+
 // ─── page ──────────────────────────────────────────────────
-export default async function LabPage({ params }: { params: Promise<{ slug: string }> }) {
-	const { slug } = await params
+export default async function LabPage({
+	params,
+}: {
+	params: Promise<{ slug: string; path?: string[] }>
+}) {
+	const { slug, path: segments = [] } = await params
 	const lab = labs[slug]
-	const content = getReadme(slug)
 
 	if (!lab) {
 		return <main style={{ color: '#cad3f5', padding: '2rem' }}>404 — lab not found!</main>
 	}
+
+	// /labs/<slug> -> README.md, /labs/<slug>/a/b -> a/b.md
+	const parts = segments.map((s) => {
+		try {
+			return decodeURIComponent(s)
+		} catch {
+			return s
+		}
+	})
+	const isSubPage = parts.length > 0
+	const docPath = isSubPage ? `${parts.join('/')}.md` : 'README.md'
+	const docDir = path.posix.dirname(docPath) === '.' ? '' : path.posix.dirname(docPath)
+	const content =
+		readDoc(lab.folder, docPath) ??
+		(isSubPage ? '# 404\n\npage not found.' : '# error\n\ncould not load readme.')
 
 	return (
 		<main
@@ -80,8 +153,11 @@ export default async function LabPage({ params }: { params: Promise<{ slug: stri
 		>
 			{/* top bar */}
 			<div style={{ marginBottom: '2rem' }}>
-				<Link href="/labs" style={{ color: '#8bd5ca' }}>
-					cd ../labs
+				<Link
+					href={isSubPage ? `/labs/${encodeURIComponent(slug)}` : '/labs'}
+					style={{ color: '#8bd5ca' }}
+				>
+					{isSubPage ? 'cd ..' : 'cd ../labs'}
 				</Link>
 			</div>
 
@@ -116,26 +192,36 @@ export default async function LabPage({ params }: { params: Promise<{ slug: stri
 				<div className="readme-content">
 					<ReactMarkdown
 						remarkPlugins={[remarkGfm]}
+						rehypePlugins={[rehypeRaw, [rehypeSanitize, sanitizeSchema]]}
 						components={{
-							img: ({ src, alt }) => {
-								const relative =
-									typeof src === 'string' ? src.replace(/^\.\//, '') : ''
-
-								if (
-									!relative.startsWith('screenshots/') ||
-									relative.split('/').includes('..')
-								)
+							// Links to other .md files in the lab open as lab sub-pages.
+							a: ({ href, children }) => {
+								const [target, hash] = (href ?? '').split('#')
+								const resolved = target ? resolveInLab(docDir, target) : null
+								if (resolved && resolved.toLowerCase().endsWith('.md')) {
+									const page = resolved.replace(/\.md$/i, '')
+									const url =
+										page.toLowerCase() === 'readme'
+											? `/labs/${encodeURIComponent(slug)}`
+											: `/labs/${encodeURIComponent(slug)}/${encodePath(page)}`
+									return (
+										<Link href={hash ? `${url}#${hash}` : url}>{children}</Link>
+									)
+								}
+								return <a href={href}>{children}</a>
+							},
+							// Images resolve relative to the current document, served from public/.
+							img: ({ src, alt, width, height }) => {
+								const resolved =
+									typeof src === 'string' ? resolveInLab(docDir, src) : null
+								if (!resolved || !IMAGE_EXT.test(resolved))
 									return <span>{alt}</span>
-
-								const imagePath = relative
-									.split('/')
-									.map(encodeURIComponent)
-									.join('/')
-
 								return (
 									<img
-										src={`/lab-evidence/${encodeURIComponent(slug)}/${imagePath}`}
+										src={`/lab-evidence/${encodeURIComponent(lab.folder)}/${encodePath(resolved)}`}
 										alt={alt ?? ''}
+										width={width}
+										height={height}
 										loading="lazy"
 									/>
 								)
