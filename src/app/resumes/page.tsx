@@ -19,14 +19,14 @@ const resumes: Resume[] = [
 		description: 'Secure code review, vulnerability research and remediation.',
 		accent: '#8bd5ca',
 		icon: ShieldCheck,
-		file: 'tgraham_cyber_final',
+		file: 'tgraham_cyber',
 	},
 	{
 		title: 'Software Engineering',
 		description: 'Application development and security software engineering.',
 		accent: '#c6a0f6',
 		icon: CodeXml,
-		file: 'tgraham_swe_final',
+		file: 'tgraham_swe',
 	},
 ]
 
